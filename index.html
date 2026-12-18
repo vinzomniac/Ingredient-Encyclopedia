@@ -450,8 +450,10 @@ ol.steps li { margin-bottom: 10px; line-height: 1.55; }
       .about-note { margin-top: 12px; border-left-color: var(--copper); }
       .about-note strong { color: var(--copper); }
       .sim-shell { width: min(1280px, calc(100vw - 24px)); margin-left: 50%; transform: translateX(-50%); }
-      .sim-frame { display: block; width: 100%; height: 1210px; border: 1px solid var(--border); border-radius: 10px; background: #020617; }
-      @media (max-width: 1100px) { .sim-frame { height: 2380px; } }
+      /* The simulator frame is one screen tall (under the sticky site bar) and
+         scrolls internally, so the sticky beaker/controls inside it can pin
+         instead of scrolling away with the outer page. */
+      .sim-frame { display: block; width: 100%; height: calc(100dvh - var(--barh) - 14px); min-height: 540px; border: 1px solid var(--border); border-radius: 10px; background: #020617; }
       .tool-callout { border: 1px solid var(--copper); border-radius: 10px; padding: 14px 16px; margin: 0 0 20px; font-size: 15px; line-height: 1.55; background: var(--card, transparent); }
       .tool-callout a { color: var(--accent-text); font-weight: 600; }
       .req-form { max-width: 640px; margin-top: 26px; }
@@ -573,18 +575,95 @@ ol.steps li { margin-bottom: 10px; line-height: 1.55; }
       .acid-dot{transform-box:fill-box;transform-origin:center;animation:acid-dot-pulse var(--acid-pulse-duration,2s) ease-in-out infinite;will-change:transform}
       @keyframes acid-dot-pulse{0%,100%{transform:scale(0.86)}50%{transform:scale(var(--acid-pulse-scale,1.18))}}
       @media (prefers-reduced-motion: reduce){.acid-dot{animation:none}}
-      .lab{background:#121613;color:#EDE8DC;border:1px solid #334039;border-radius:14px;overflow:hidden}
-      .lab-head{border-bottom:1px solid #334039;padding:18px}
+      .lab{background:#121613;color:#EDE8DC;border:1px solid #334039;border-radius:14px}
+      .lab-head{border-bottom:1px solid #334039;padding:18px;border-radius:13px 13px 0 0}
       .lab-head h3{font-family:var(--serif);font-size:26px;line-height:1.15;margin:4px 0 8px}
       .lab p{line-height:1.55}.lab-kicker{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#E8A34C;margin:0}
       .lab-note{display:inline-block;border:1px solid #8a6a35;border-radius:999px;padding:4px 12px;font-size:12.5px;font-weight:700;color:#E8A34C}
-      .lab-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:20px;padding:18px}
-      @media(max-width:760px){.lab-grid{grid-template-columns:1fr}}
+      .lab-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:20px;padding:18px;align-items:start}
+      /* Diagram stage: pinned under the sticky site bar while the controls
+         column scrolls past it, so the picture and its headline numbers are
+         on screen for every slider, button and chart in the lab. --barh is
+         measured from the real site bar in JS (it wraps to several rows). */
+      .lab-stage{position:sticky;top:calc(var(--barh) + 12px);z-index:6;background:#121613;min-width:0}
+      .lab-controls{min-width:0}
+      .lab-diagram svg{background:#101613}
+      .lab-chart-card{margin-top:16px}
+      .lab-meters.p-headline{grid-template-columns:1fr 1fr 1fr}
+      .p-bars{margin-top:10px}
+      /* Peel stage has two pinned views: the cross-section, and the
+         seven-day recovery chart with its day readouts. Scrolling the
+         recovery controls into view (or touching the day slider or the
+         sunscreen toggle) switches the panel, so the chart is never a
+         screen away from the control that moves it; the tabs switch it
+         by hand at any time. */
+      .p-stage-tabs{display:flex;gap:6px;margin:0 0 10px}
+      .lab .p-stage-tabs button{flex:1;min-height:36px;padding:5px 10px}
+      #pStageRecovery{display:none}
+      .peel-stage[data-view="recovery"] #pScene,.peel-stage[data-view="recovery"] #pStats{display:none}
+      .peel-stage[data-view="recovery"] #pStageRecovery{display:block}
+      .p-rec-readouts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
+      .p-rec-readouts .lab-card{min-width:0}
+      .p-rec-readouts .hint{margin-bottom:2px;line-height:1.25;font-weight:700}
+      @media(min-width:761px){
+        /* Scale the diagram to the screen left over after the site bar and
+           the readouts, so the whole pinned panel always fits. */
+        #bWall svg{height:clamp(210px,calc(100dvh - var(--barh) - 310px),430px)}
+        #pScene svg{height:clamp(185px,calc(100dvh - var(--barh) - 445px),395px)}
+        .lab-stage .lab-card{padding:10px 12px}
+        .lab-stage .lab-big{font-size:23px;line-height:1.15}
+        .lab-stage .lab-big small{font-size:11px}
+        .p-bars .hint{margin-bottom:6px}
+      }
+      @media(max-width:760px){
+        /* Block, not grid: a sticky grid item is trapped inside its own row. */
+        .lab-grid{display:block;padding:0}
+        .lab-stage{top:var(--barh);padding:10px 12px 12px;border-bottom:1px solid #334039;box-shadow:0 12px 18px rgba(0,0,0,.38)}
+        .lab-controls{padding:16px 18px 18px}
+        .lab-stage .lab-big{font-size:19px;line-height:1.12}
+        .lab-stage .lab-big small{font-size:9.5px}
+        .lab-stage .hint{font-size:10px;letter-spacing:.02em}
+        .lab-stage .lab-card{padding:7px 9px}
+        .lab-stage .lab-bar{height:6px;margin:4px 0}
+        /* Barrier: wall left, integrity/TEWL stacked right, delta underneath */
+        .barrier-stage{display:grid;grid-template-columns:1.3fr .7fr;gap:6px 10px;align-items:start}
+        .barrier-stage #bWall{grid-column:1;grid-row:1}
+        .barrier-stage #bWall svg{height:min(165px,20dvh)}
+        .barrier-stage .lab-legend{grid-column:1;grid-row:2;margin:0;font-size:10.5px;line-height:1.4}
+        .barrier-stage #bMeters{grid-column:2;grid-row:1/span 2;grid-template-columns:1fr;margin-top:0;gap:6px}
+        .barrier-stage #bMeters .hint{margin-bottom:2px}
+        .barrier-stage #bDelta{grid-column:1/-1;grid-row:3}
+        .barrier-stage #bDelta .lab-card{margin-top:2px!important;font-size:12px}
+        /* Peel: cross-section left, headline numbers right, the three
+           loosening/pore/irritation bars in a row underneath */
+        .peel-stage{display:grid;grid-template-columns:1.18fr .82fr;gap:8px 10px;align-items:start}
+        .peel-stage .p-stage-tabs{grid-column:1/-1;margin:0}
+        .peel-stage #pScene svg{height:min(142px,17dvh)}
+        .peel-stage .p-headline .lab-card{padding:5px 8px}
+        .peel-stage .p-headline .hint{line-height:1.2}
+        .peel-stage #pStageRecovery{grid-column:1/-1;min-width:0}
+        .p-rec-readouts{gap:6px;margin-top:8px}
+        .p-rec-readouts .lab-card{padding:6px 5px}
+        .p-rec-readouts .hint{font-size:9.5px;letter-spacing:0}
+        .peel-stage #pStats{display:contents}
+        .peel-stage .p-headline{grid-template-columns:1fr;margin-top:0;gap:6px}
+        .peel-stage .p-headline .hint{margin-bottom:1px}
+        .peel-stage .p-bars{grid-column:1/-1;margin-top:0;display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+        .peel-stage .p-bars label{flex-direction:column;align-items:flex-start;gap:2px;font-size:11px;line-height:1.25}
+        .peel-stage .p-bars .val{font-size:10.5px;padding:1px 7px}
+        .peel-stage .p-bars .hint{display:none}
+      }
       .lab svg{width:100%;height:auto;border:1px solid #334039;border-radius:10px;display:block}
       .lab label{font-weight:700;font-size:14px;display:flex;justify-content:space-between;gap:8px}
-      .lab input[type=range]{width:100%;height:44px;cursor:pointer}
+      .lab input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:46px;cursor:pointer;background:transparent;touch-action:pan-y}
+      .lab input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:999px;background:#334039}
+      .lab input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:29px;height:29px;margin-top:-11.5px;border-radius:50%;background:var(--thumb,#E8A34C);border:3px solid #EDE8DC;box-shadow:0 2px 7px rgba(0,0,0,.5)}
+      .lab input[type=range]::-moz-range-track{height:6px;border-radius:999px;background:#334039}
+      .lab input[type=range]::-moz-range-progress{height:6px;border-radius:999px;background:var(--thumb,#E8A34C)}
+      .lab input[type=range]::-moz-range-thumb{width:23px;height:23px;border-radius:50%;background:var(--thumb,#E8A34C);border:3px solid #EDE8DC;box-shadow:0 2px 7px rgba(0,0,0,.5)}
+      .lab input[type=range]:focus-visible{outline:2px solid #7ADBB8;outline-offset:2px;border-radius:8px}
       .lab .hint{font-size:12.5px;color:#A8B5AE;margin:0 0 10px}
-      .lab .val{font-family:var(--mono);font-size:12px;background:#232A26;border-radius:999px;padding:2px 10px;white-space:nowrap}
+      .lab .val{font-family:var(--mono);font-size:12.5px;font-weight:700;background:#232A26;border-radius:999px;padding:2px 10px;white-space:nowrap}
       .lab-btns{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
       .lab button{min-height:44px;border-radius:9px;border:1px solid #334039;background:#1B211E;color:#EDE8DC;padding:8px 12px;font-weight:700;font-size:12.5px;cursor:pointer}
       .lab button[aria-pressed=true]{background:#F2C14E;color:#241A03;border-color:#F2C14E}
@@ -595,7 +674,7 @@ ol.steps li { margin-bottom: 10px; line-height: 1.55; }
       .lab-bar{height:10px;background:#0B0F0D;border-radius:999px;overflow:hidden;margin:6px 0}
       .lab-bar i{display:block;height:100%}
       .lab-verdict{background:#232A26;border-radius:10px;padding:12px;margin-top:12px}
-      .lab-foot{border-top:1px solid #334039;padding:18px}
+      .lab-foot{border-top:1px solid #334039;padding:18px;border-radius:0 0 13px 13px}
       .lab-foot li{margin-bottom:8px;line-height:1.55;color:#C6CFC9}
       .lab a{color:#7ADBB8}
       .lab-links{display:flex;flex-wrap:wrap;gap:8px}
@@ -1172,12 +1251,37 @@ lucide.createIcons({icons});\``);if(typeof d&gt;&quot;u&quot;)throw new Error(&q
     @keyframes capPulse { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.85); } }
     .capacity-segments { background-image: repeating-linear-gradient(90deg, transparent 0, transparent 9px, rgba(2, 6, 23, 0.55) 9px, rgba(2, 6, 23, 0.55) 10px); }
     @media (prefers-reduced-motion: reduce) { .capacity-critical { animation: none; } }
+    /* Keep the beaker and its live pH on screen while parameters change.
+       Desktop: beaker and reagent columns are already sticky; cap them to
+       the screen and let a tall column scroll inside itself, so the presets
+       at the bottom stay reachable without losing the beaker. */
+    @media (min-width: 1024px) {
+      #beaker-col, #controls-col { max-height: calc(100dvh - 90px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding-bottom: 4px; }
+    }
+    /* Phones and tablets: the header scrolls away, a compact beaker with the
+       live pH pins to the top, controls and readouts scroll beneath it, and
+       the reagent dock stays pinned to the bottom. Block layout, not grid:
+       a sticky grid item is trapped inside its own row. */
+    @media (max-width: 1023px) {
+      #sim-header { position: static; }
+      #sim-main { display: block; }
+      #sim-main &gt; section { margin-bottom: 16px; }
+      #beaker-col { position: sticky; top: 0; z-index: 25; padding-top: 8px; background: #020617; }
+      .beaker-card { padding: 10px 12px; background: rgba(2, 6, 23, 0.98); box-shadow: 0 14px 22px rgba(0,0,0,0.55); }
+      .beaker-top { margin-bottom: 6px; flex-wrap: wrap; gap: 4px 8px; }
+      #beaker-badge { display: none; }
+      .beaker-stage-wrap { min-height: 0 !important; padding: 0; }
+      .beaker-glass { height: min(190px, 30dvh) !important; max-width: none !important; }
+      .beaker-legend { margin-top: 7px; padding-top: 7px; font-size: 10px; gap: 4px 8px; }
+      .beaker-legend .italic { display: none; }
+      #mobile-dock button { min-height: 46px; }
+    }
   &lt;/style&gt;
 &lt;/head&gt;
 &lt;body class=&quot;bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans antialiased selection:bg-cyan-500 selection:text-white&quot;&gt;
 
   &lt;!-- Top Navigation &amp; Header --&gt;
-  &lt;header class=&quot;border-b border-slate-800 bg-slate-900/90 backdrop-blur sticky top-0 z-30 px-4 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-4&quot;&gt;
+  &lt;header id=&quot;sim-header&quot; class=&quot;border-b border-slate-800 bg-slate-900/90 backdrop-blur sticky top-0 z-30 px-4 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-4&quot;&gt;
     &lt;div class=&quot;flex items-center gap-3&quot;&gt;
       &lt;div class=&quot;p-2.5 rounded-xl bg-gradient-to-tr from-cyan-600 to-blue-500 shadow-lg shadow-cyan-500/20 text-white&quot;&gt;
         &lt;i data-lucide=&quot;flask-conical&quot; class=&quot;w-6 h-6&quot;&gt;&lt;/i&gt;
@@ -1244,15 +1348,15 @@ lucide.createIcons({icons});\``);if(typeof d&gt;&quot;u&quot;)throw new Error(&q
   &lt;/nav&gt;
 
   &lt;!-- Main Work Area --&gt;
-  &lt;main class=&quot;flex-1 p-3 md:p-6 grid grid-cols-1 lg:grid-cols-12 gap-5 max-w-[1800px] w-full mx-auto&quot;&gt;
+  &lt;main id=&quot;sim-main&quot; class=&quot;flex-1 p-3 md:p-6 grid grid-cols-1 lg:grid-cols-12 gap-5 max-w-[1800px] w-full mx-auto&quot;&gt;
 
     &lt;!-- LEFT COLUMN: Simulation Canvas (Cols 5) — sticky so the beaker stays on screen --&gt;
-    &lt;section class=&quot;lg:col-span-5 flex flex-col gap-4 lg:sticky lg:top-[76px] lg:self-start&quot;&gt;
+    &lt;section id=&quot;beaker-col&quot; class=&quot;lg:col-span-5 flex flex-col gap-4 lg:sticky lg:top-[76px] lg:self-start&quot;&gt;
       
       &lt;!-- Beaker Viewport Card --&gt;
-      &lt;div class=&quot;glass-panel rounded-2xl p-4 flex flex-col flex-1 relative overflow-hidden border border-slate-800&quot;&gt;
+      &lt;div class=&quot;glass-panel beaker-card rounded-2xl p-4 flex flex-col flex-1 relative overflow-hidden border border-slate-800&quot;&gt;
         &lt;!-- Top Bar inside Beaker Card --&gt;
-        &lt;div class=&quot;flex items-center justify-between mb-3 z-10&quot;&gt;
+        &lt;div class=&quot;beaker-top flex items-center justify-between mb-3 z-10&quot;&gt;
           &lt;div class=&quot;flex items-center gap-2&quot;&gt;
             &lt;span class=&quot;inline-block w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse&quot;&gt;&lt;/span&gt;
             &lt;span id=&quot;beaker-title&quot; class=&quot;font-semibold text-sm tracking-wide text-slate-200&quot;&gt;Reaction Vessel (Beaker: 250 mL)&lt;/span&gt;
@@ -1269,7 +1373,7 @@ lucide.createIcons({icons});\``);if(typeof d&gt;&quot;u&quot;)throw new Error(&q
         &lt;/div&gt;
 
         &lt;!-- Canvas Container --&gt;
-        &lt;div class=&quot;relative flex-1 min-h-[380px] w-full flex items-center justify-center p-2&quot;&gt;
+        &lt;div class=&quot;beaker-stage-wrap relative flex-1 min-h-[380px] w-full flex items-center justify-center p-2&quot;&gt;
           &lt;!-- Glass Beaker styling container --&gt;
           &lt;div class=&quot;relative w-full max-w-[540px] h-[400px] beaker-glass p-1 flex flex-col justify-end bg-slate-900/40 shadow-2xl overflow-hidden&quot;&gt;
             &lt;!-- Fluid Level &amp; Universal Indicator Tint Background --&gt;
@@ -1304,7 +1408,7 @@ lucide.createIcons({icons});\``);if(typeof d&gt;&quot;u&quot;)throw new Error(&q
         &lt;/div&gt;
 
         &lt;!-- Canvas Legend &amp; Quick Filter --&gt;
-        &lt;div class=&quot;mt-3 pt-3 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-xs&quot;&gt;
+        &lt;div class=&quot;beaker-legend mt-3 pt-3 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-xs&quot;&gt;
           &lt;div class=&quot;flex items-center flex-wrap gap-x-4 gap-y-1.5&quot;&gt;
             &lt;span class=&quot;flex items-center gap-1.5&quot;&gt;
               &lt;span class=&quot;w-3 h-3 rounded-full bg-amber-500 ring-2 ring-amber-400/30&quot;&gt;&lt;/span&gt;
@@ -1341,7 +1445,7 @@ lucide.createIcons({icons});\``);if(typeof d&gt;&quot;u&quot;)throw new Error(&q
     &lt;/section&gt;
 
     &lt;!-- MIDDLE COLUMN: Reagent Titration Controls — beside the beaker, no scrolling between buttons and ions --&gt;
-    &lt;section class=&quot;lg:col-span-3 flex flex-col gap-4 lg:sticky lg:top-[76px] lg:self-start&quot;&gt;
+    &lt;section id=&quot;controls-col&quot; class=&quot;lg:col-span-3 flex flex-col gap-4 lg:sticky lg:top-[76px] lg:self-start&quot;&gt;
       &lt;!-- Titration &amp; Reagent Control Panel --&gt;
       &lt;div class=&quot;glass-panel rounded-2xl p-4 border border-slate-800&quot;&gt;
         &lt;h2 class=&quot;text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3 flex items-center justify-between&quot;&gt;
@@ -4780,9 +4884,15 @@ if (editForm) {
 /* ===== Learn simulators: Barrier Lab + Acid Peel Lab (teaching models) ===== */
 (function(){
 "use strict";
+/* The sticky site bar wraps to two rows on desktop and six on a phone, so
+   measure it instead of guessing: every pinned panel offsets by --barh. */
+(function(){const bar=document.querySelector(".site-bar");if(!bar)return;
+ const set=()=>document.documentElement.style.setProperty("--barh",bar.offsetHeight+"px");
+ set();window.addEventListener("resize",set);window.addEventListener("load",set);
+ if(window.ResizeObserver)new ResizeObserver(set).observe(bar);})();
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const $=id=>document.getElementById(id);
-function slider(id,label,hint,min,max,step,val,color){return `<div><label for="${id}"><span>${label}</span><span class="val" id="${id}-val"></span></label><input id="${id}" type="range" min="${min}" max="${max}" step="${step}" value="${val}" style="accent-color:${color}" aria-label="${label}"><p class="hint">${hint}</p></div>`;}
+function slider(id,label,hint,min,max,step,val,color){return `<div><label for="${id}"><span>${label}</span><span class="val" id="${id}-val"></span></label><input id="${id}" type="range" min="${min}" max="${max}" step="${step}" value="${val}" style="accent-color:${color};--thumb:${color}" aria-label="${label}"><p class="hint">${hint}</p></div>`;}
 function entryLinks(pairs){return `<div class="lab-links">${pairs.map(p=>`<a href="#/ing/${p[1]}">${p[0]} entry →</a>`).join("")}</div>`;}
 
 /* ---- Barrier Lab ---- */
@@ -4812,10 +4922,10 @@ function initBarrier(){
  el.innerHTML=`<div class="lab"><div class="lab-head"><p class="lab-kicker">Skin biology · Barrier Lab</p><h3>Strip the mortar. Then try to put it back.</h3>
  <p>The stratum corneum is bricks and mortar: dead, flattened corneocytes held in stacked lipid sheets. A harsh cleanser does not dissolve the bricks — it takes the mortar. Strip it, watch transepidermal water loss (TEWL) climb, then add ceramides, cholesterol and free fatty acids back and find out which proportions actually reseal the wall.</p>
  <p class="lab-note">Teaching simulation — simplified, illustrative values, not a measurement</p></div>
- <div class="lab-grid"><div><div id="bWall"></div>
- <p class="hint" style="margin-top:8px">■ Corneocyte bricks · <span style="color:${CER}">●</span> Ceramides · <span style="color:${CHO}">●</span> Cholesterol · <span style="color:${FFA}">●</span> Free fatty acids</p>
+ <div class="lab-grid"><div class="lab-stage barrier-stage"><div id="bWall" class="lab-diagram"></div>
+ <p class="hint lab-legend" style="margin-top:8px">■ Corneocyte bricks · <span style="color:${CER}">●</span> Ceramides · <span style="color:${CHO}">●</span> Cholesterol · <span style="color:${FFA}">●</span> Free fatty acids</p>
  <div class="lab-meters" id="bMeters"></div><div id="bDelta"></div></div>
- <div><p class="lab-kicker">Step 1 — do the damage</p>
+ <div class="lab-controls"><p class="lab-kicker">Step 1 — do the damage</p>
  ${slider("bStrip","Harsh cleanser / lipid stripping","Think hot water, a high-pH soap, a stripping surfactant system, twice a day. The bricks stay; the mortar leaves.",0,100,5,0,"#E86A5E")}
  <div class="lab-btns"><button type="button" data-strip="20">Gentle wash · 20%</button><button type="button" data-strip="80">Strip it hard · 80%</button></div>
  <p class="lab-kicker" style="margin-top:16px">Step 2 — mix the repair lipids</p>
@@ -4894,15 +5004,22 @@ function recovery(s,r,day,sunscreen){
  const integrity=100-(100-r.integrity0)*Math.exp(-day/tau),sensitivity=100+(r.sunPeak-100)*Math.exp(-day/3);
  return {integrity:integrity,permeability:100+(100-integrity)*1.6,sensitivity:sensitivity,uvExposure:sensitivity*(sunscreen?0.35:1)};
 }
-function lineChart(series,xMax,yMax,xUnit,aria){
- const W=360,H=190,L=34,R=8,T=10,B=24;
+function lineChart(series,xMax,yMax,xUnit,aria,opts){
+ opts=opts||{};
+ const W=360,H=opts.h||190,L=34,R=8,T=opts.marker?20:10,B=24;
  const X=v=>L+(W-L-R)*v/xMax,Y=v=>T+(H-T-B)*(1-clamp(v,0,yMax)/yMax);
  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${aria}"><rect width="${W}" height="${H}" fill="#101613"/>`;
  for(let i=0;i<=4;i++){const y=T+(H-T-B)*i/4;s+=`<line x1="${L}" y1="${y}" x2="${W-R}" y2="${y}" stroke="#334039" stroke-dasharray="3 3"/><text x="${L-4}" y="${y+3}" font-size="9" fill="#A8B5AE" text-anchor="end">${Math.round(yMax*(1-i/4))}</text>`;}
  s+=`<text x="${W-R}" y="${H-6}" font-size="9" fill="#A8B5AE" text-anchor="end">${xMax}${xUnit}</text>`;
  series.forEach(sr=>{s+=`<polyline fill="none" stroke="${sr.color}" stroke-width="2.5" ${sr.dash?'stroke-dasharray="5 4"':""} points="${sr.pts.map(p=>X(p[0]).toFixed(1)+","+Y(p[1]).toFixed(1)).join(" ")}"/>`;});
+ /* Selected-point marker, so dragging the day (or contact) slider moves
+    something visible on the curves themselves, not just in the numbers. */
+ if(opts.marker){const m=opts.marker,mx=X(clamp(m.x,0,xMax)),tx=clamp(mx,L+20,W-R-20);
+  s+=`<line x1="${mx}" y1="${T-2}" x2="${mx}" y2="${H-B}" stroke="#EDE8DC" stroke-width="1.4" stroke-dasharray="3 3" opacity="0.85"/>`;
+  series.forEach((sr,i)=>{s+=`<circle cx="${mx}" cy="${Y(m.ys[i]).toFixed(1)}" r="4.6" fill="${sr.color}" stroke="#101613" stroke-width="1.6"/>`;});
+  s+=`<rect x="${tx-20}" y="2" width="40" height="15" rx="4" fill="#232A26" stroke="#334039"/><text x="${tx}" y="13" font-size="9.5" font-weight="700" fill="#EDE8DC" text-anchor="middle">${m.label}</text>`;}
  s+="</svg>";
- s+=`<p class="hint">${series.map(sr=>`<span style="color:${sr.color}">—</span> ${sr.name}`).join(" · ")}</p>`;
+ if(opts.legend!==false)s+=`<p class="hint">${series.map(sr=>`<span style="color:${sr.color}">—</span> ${sr.name}`).join(" · ")}</p>`;
  return s;
 }
 function acidDot(x,y,index,haloColor,coreColor,activity,size){
@@ -4935,9 +5052,8 @@ function initPeel(){
  <p>A cosmetic acid peel does not dissolve a face one layer at a time. It weakens the corneodesmosome rivets holding dead corneocyte bricks together, so the surface sheds sooner. Pick an AHA or the lipid-soluble BHA, then change concentration, formula pH and contact time to see why percentage alone is a lousy measure of strength.</p>
  <p class="lab-note">Simplified illustrative teaching simulation — not a usage guide or medical advice</p>
  <div class="lab-card" style="margin-top:12px;background:#241713;color:#F3D5CA"><b>Plain safety note:</b> patch test, follow the actual product directions, keep acids off broken or sunburned skin, and stop if skin is burning rather than merely tingling. Professional peels are a different category and are deliberately outside this model.</div></div>
- <div class="lab-grid"><div><div id="pScene"></div><div id="pStats"></div>
- <p class="hint">*Illustrative indices. The intended front is capped inside the stratum corneum (SC); this consumer-strength model never treats the dermis as a target. Real misuse can injure skin, and that injury is not modelled as a benefit.</p></div>
- <div><p class="lab-kicker" style="color:#F2C14E">Step 1 — choose where the acid can go</p>
+ <div class="lab-grid"><div class="lab-stage peel-stage" id="pStage" data-view="peel"><div class="p-stage-tabs" role="group" aria-label="Pinned diagram"><button type="button" data-stage-view="peel" aria-pressed="true">Cross-section</button><button type="button" data-stage-view="recovery" aria-pressed="false">Week after</button></div><div id="pScene" class="lab-diagram"></div><div id="pStats"></div><div id="pStageRecovery"></div></div>
+ <div class="lab-controls"><p class="lab-kicker" style="color:#F2C14E">Step 1 — choose where the acid can go</p>
  <div class="lab-btns" id="pAcids">${Object.keys(ACIDS).map(id=>`<button type="button" data-acid="${id}" aria-pressed="false">${ACIDS[id].name.replace(" Acid","")} · ${ACIDS[id].family}</button>`).join("")}</div>
  <p class="hint" id="pAcidNote"></p>
  ${slider("pConc","Acid concentration","The label percentage is total acid, not free acid.",2,10,1,7,"#F2C14E")}
@@ -4949,14 +5065,15 @@ function initPeel(){
  <button type="button" id="pRetinoid" class="danger" aria-pressed="false">Retinoid same routine</button><button type="button" id="pScrub" class="danger" aria-pressed="false">Physical scrub same day</button></div>
  <div class="lab-btns"><button type="button" data-scenario="gentler">Same 7%, gentler pH</button><button type="button" data-scenario="bha">Oily pore · BHA</button><button type="button" data-scenario="stacked">Too much, stacked</button></div>
  <div class="lab-verdict" aria-live="polite"><p class="lab-kicker" style="color:#F2C14E">What the peel says</p><p id="pVerdict"></p></div>
- <button type="button" id="pReset" style="width:100%;margin-top:10px">Reset the acid peel simulation</button></div></div>
- <div class="lab-grid"><div class="lab-card"><p class="hint">CONTACT TIME · DIMINISHING RETURNS</p><p style="font-size:14px">Loosening flattens; irritation pressure keeps climbing.</p><div id="pChart1"></div></div>
- <div class="lab-card"><p class="hint">RECOVERY · THE WEEK AFTER</p>
+ <button type="button" id="pReset" style="width:100%;margin-top:10px">Reset the acid peel simulation</button>
+ <div class="lab-card lab-chart-card"><p class="hint">CONTACT TIME · DIMINISHING RETURNS</p><p style="font-size:14px">Loosening flattens; irritation pressure keeps climbing.</p><div id="pChart1"></div></div>
+ <div class="lab-card lab-chart-card" id="pRecoveryCard"><p class="hint">RECOVERY · THE WEEK AFTER</p>
  ${slider("pDay","Days after the peel","Scrub the week. A temporarily thinner, more permeable surface is why bland days and sun protection matter.",0,7,1,1,"#3ECF9F")}
  <button type="button" id="pSunscreen" aria-pressed="false" style="width:100%">Add daily sunscreen</button>
  <div id="pRecovery"></div>
- <p class="hint">Sunscreen does not switch sensitivity off; it cuts the UV reaching skin while sensitivity settles. The sun curve is AHA-weighted because that is where the FDA evidence is clearest — salicylic acid gets a smaller barrier-caution curve here, not the same claim.</p></div></div>
- <div style="padding:0 18px 18px"><div class="lab-card"><p class="hint">SEVEN-DAY RECOVERY CURVES</p><div id="pChart2"></div></div></div>
+ <p class="hint">Sunscreen does not switch sensitivity off; it cuts the UV reaching skin while sensitivity settles. The sun curve is AHA-weighted because that is where the FDA evidence is clearest — salicylic acid gets a smaller barrier-caution curve here, not the same claim.</p></div>
+ <div class="lab-card lab-chart-card"><p class="hint">SEVEN-DAY RECOVERY CURVES</p><div id="pChart2"></div></div>
+ <p class="hint" style="margin-top:12px">*Illustrative indices. The intended front is capped inside the stratum corneum (SC); this consumer-strength model never treats the dermis as a target. Real misuse can injure skin, and that injury is not modelled as a benefit.</p></div></div>
  <div class="lab-foot"><h4>What's real here</h4><ul>
  <li><b>Type, concentration and pH all matter.</b> The FDA says the extent of AHA exfoliation depends on the acid, its concentration, its pH and the rest of the formula. It also reports the CIR panel's consumer conditions for glycolic and lactic acid: 10% or less, pH 3.5 or greater, and sun protection built in or directed. <a href="https://www.fda.gov/Cosmetics/ProductsIngredients/Ingredients/ucm107940.htm" target="_blank" rel="noopener">FDA — Alpha Hydroxy Acids</a></li>
  <li><b>Free acid is pH against pKa.</b> This lab uses pKa 3.83 glycolic, 3.86 lactic, 3.41 mandelic and 2.97 salicylic, then gives the ionised share a small residual because equilibrium can replenish free acid and salicylic acid does not fall off as clean a cliff in practice. <a href="https://labmuffin.com/fact-check-friday-why-does-ph-matter-for-ahas-and-bhas/" target="_blank" rel="noopener">Lab Muffin — why pH matters</a></li>
@@ -4986,11 +5103,11 @@ function initPeel(){
   $("pSunscreen").textContent=st.sunscreen?"✓ Daily sunscreen on":"Add daily sunscreen";
   $("pPhWarn").innerHTML=((st.acid==="glycolic"||st.acid==="lactic")&&ph<3.5)?`<p class="lab-card" style="background:#241713;color:#F3D5CA;font-size:12.5px">Below pH 3.5 is outside the consumer glycolic/lactic conditions the FDA reports from the CIR panel (10% or less, pH 3.5 or greater, with sun protection). The slider goes there to show the cliff, not to recommend it.</p>`:"";
   $("pScene").innerHTML=peelScene(st.acid,r,concentration);
-  $("pStats").innerHTML=`<div class="lab-meters" style="grid-template-columns:1fr 1fr 1fr">
+  $("pStats").innerHTML=`<div class="lab-meters p-headline">
    <div class="lab-card"><p class="hint">FREE ACID</p><div class="lab-big">${r.freeAcid.toFixed(2)} <small>% formula</small></div></div>
    <div class="lab-card"><p class="hint">SC REACH</p><div class="lab-big">${Math.round(r.depth)} <small>% of SC*</small></div></div>
    <div class="lab-card"><p class="hint">CONTACT</p><div class="lab-big">${minutes} <small>minutes</small></div></div></div>
-   <div class="lab-card" style="margin-top:10px">${meter("Surface loosening",r.surface,"#F2C14E","Corneocyte cohesion giving way on the flat surface.")}
+   <div class="lab-card p-bars">${meter("Surface loosening",r.surface,"#F2C14E","Corneocyte cohesion giving way on the flat surface.")}
    ${meter("Pore action",r.pore,"#3ECF9F","Action along the sebum-filled follicle lining — the BHA's home turf.")}
    ${meter("Irritation pressure",r.irritation,"#F08A6B","Not a probability. It is how hard concentration, pH, time and stacking are leaning on the barrier.")}</div>`;
   let v;
@@ -5002,19 +5119,49 @@ function initPeel(){
   else v=`${ACIDS[st.acid].name} loosens corneodesmosome rivets so dead bricks shed sooner. At pH ${ph.toFixed(1)}, ${Math.round(r.freeFraction*100)}% of the ${concentration}% acid is in free-acid form (${r.freeAcid.toFixed(2)}% of the formula); raise the pH by one unit and modelled surface loosening falls to ${Math.round(gentler.surface)}.`;
   $("pVerdict").textContent=v;
   const cPts=k=>Array.from({length:26},(_,m)=>[m,peelModel(s,m)[k]]);
-  $("pChart1").innerHTML=lineChart([{name:"Surface",color:"#F2C14E",pts:cPts("surface")},{name:"Pore",color:"#3ECF9F",pts:cPts("pore")},{name:"Irritation",color:"#F08A6B",pts:cPts("irritation")}],25,100,"m",`Surface loosening, pore action and irritation over 25 minutes; at ${minutes} minutes ${Math.round(r.surface)}, ${Math.round(r.pore)}, ${Math.round(r.irritation)}`);
+  $("pChart1").innerHTML=lineChart([{name:"Surface",color:"#F2C14E",pts:cPts("surface")},{name:"Pore",color:"#3ECF9F",pts:cPts("pore")},{name:"Irritation",color:"#F08A6B",pts:cPts("irritation")}],25,100,"m",`Surface loosening, pore action and irritation over 25 minutes; at ${minutes} minutes ${Math.round(r.surface)}, ${Math.round(r.pore)}, ${Math.round(r.irritation)}`,{marker:{x:minutes,label:minutes+"m",ys:[r.surface,r.pore,r.irritation]}});
   $("pRecovery").innerHTML=`<div class="lab-meters">${[["Barrier integrity",Math.round(rec.integrity),"/ 100*"],["Permeability",Math.round(rec.permeability),"index*"],["Sun sensitivity",Math.round(rec.sensitivity),"100 = usual*"],["UV exposure",Math.round(rec.uvExposure),"index*"]].map(x=>`<div class="lab-card" style="background:#232A26"><p class="hint">${x[0].toUpperCase()}</p><div class="lab-big">${x[1]} <small>${x[2]}</small></div></div>`).join("")}</div>`;
   const rPts=k=>Array.from({length:15},(_,i)=>[i/2,recovery(s,r,i/2,st.sunscreen)[k]]);
-  $("pChart2").innerHTML=lineChart([{name:"Barrier integrity",color:"#3ECF9F",pts:rPts("integrity")},{name:"Sun sensitivity",color:"#F2C14E",pts:rPts("sensitivity")},{name:"UV exposure",color:"#7DD3FC",dash:true,pts:rPts("uvExposure")}],7,170,"d",`Barrier integrity, sun sensitivity and UV exposure over seven days; day ${day} integrity ${Math.round(rec.integrity)}`);
+  const recSeries=[{name:"Barrier integrity",color:"#3ECF9F",pts:rPts("integrity")},{name:"Sun sensitivity",color:"#F2C14E",pts:rPts("sensitivity")},{name:"UV exposure",color:"#7DD3FC",dash:true,pts:rPts("uvExposure")}];
+  const recMarker={x:day,label:"day "+day,ys:[rec.integrity,rec.sensitivity,rec.uvExposure]};
+  const recAria=`Barrier integrity, sun sensitivity and UV exposure over seven days; day ${day} barrier integrity ${Math.round(rec.integrity)}, sun sensitivity ${Math.round(rec.sensitivity)}, UV exposure ${Math.round(rec.uvExposure)}, sunscreen ${st.sunscreen?"on":"off"}`;
+  $("pChart2").innerHTML=lineChart(recSeries,7,170,"d",recAria,{marker:recMarker});
+  /* The same curves, compact, inside the pinned stage — this is the copy
+     that stays on screen beside the day slider and sunscreen toggle. The
+     readout labels carry the line colours, so it needs no legend row. */
+  $("pStageRecovery").innerHTML=lineChart(recSeries,7,170,"d",recAria,{h:152,legend:false,marker:recMarker})
+   +`<div class="p-rec-readouts">${[["#3ECF9F","Barrier integrity",Math.round(rec.integrity),"/100*"],["#F2C14E","Sun sensitivity",Math.round(rec.sensitivity),"*"],["#7DD3FC","UV exposure",Math.round(rec.uvExposure),"*"]].map(x=>`<div class="lab-card"><p class="hint"><span style="color:${x[0]}">●</span> ${x[1]}</p><div class="lab-big">${x[2]}<small>${x[3]}</small></div></div>`).join("")}
+   <div class="lab-card"><p class="hint">Sunscreen</p><div class="lab-big" style="color:${st.sunscreen?"#3ECF9F":"#F08A6B"}">${st.sunscreen?"On":"Off"}</div></div></div>`;
  }
+ /* Pinned-stage view switching. The panel follows the reader: once the
+    recovery card reaches the screen the stage shows the seven-day chart,
+    and scrolling back above it restores the cross-section. A tab tap
+    holds until the reader crosses into the other zone, so a manual
+    choice is never fought mid-scroll. The gap between the two thresholds
+    is hysteresis — switching views changes the panel height a little,
+    and without it that shift could flip the view straight back. */
+ let stageZone="peel";
+ function setStageView(view){const stage=$("pStage");if(!stage)return;stage.dataset.view=view;
+  stage.querySelectorAll("[data-stage-view]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.stageView===view)));}
+ function showRecovery(){stageZone="recovery";setStageView("recovery");}
+ function syncStageZone(){const card=$("pRecoveryCard");if(!card||!el.offsetParent)return;
+  const top=card.getBoundingClientRect().top,vh=window.innerHeight;
+  const zone=stageZone==="recovery"?(top>vh+40?"peel":"recovery"):(top<vh-24?"recovery":"peel");
+  if(zone!==stageZone){stageZone=zone;setStageView(zone);}}
+ let zoneTick=false;
+ window.addEventListener("scroll",()=>{if(zoneTick)return;zoneTick=true;requestAnimationFrame(()=>{zoneTick=false;syncStageZone();});},{passive:true});
+ window.addEventListener("resize",syncStageZone);
+ el.querySelectorAll("[data-stage-view]").forEach(b=>b.addEventListener("click",()=>setStageView(b.dataset.stageView)));
  el.querySelectorAll("[data-acid]").forEach(b=>b.addEventListener("click",()=>{st.acid=b.dataset.acid;update();}));
  $("pConc").addEventListener("input",()=>{if(st.acid==="salicylic")st.bha=+$("pConc").value;else st.aha=+$("pConc").value;update();});
- ["pPh","pContact","pDay"].forEach(id=>$(id).addEventListener("input",update));
+ ["pPh","pContact"].forEach(id=>$(id).addEventListener("input",update));
+ $("pDay").addEventListener("focus",showRecovery);
+ $("pDay").addEventListener("input",()=>{showRecovery();update();});
  $("pOnTime").addEventListener("click",()=>{st.overrun=false;update();});
  $("pOverrun").addEventListener("click",()=>{st.overrun=true;update();});
  $("pRetinoid").addEventListener("click",()=>{st.retinoid=!st.retinoid;update();});
  $("pScrub").addEventListener("click",()=>{st.scrub=!st.scrub;update();});
- $("pSunscreen").addEventListener("click",()=>{st.sunscreen=!st.sunscreen;update();});
+ $("pSunscreen").addEventListener("click",()=>{st.sunscreen=!st.sunscreen;showRecovery();update();});
  el.querySelectorAll("[data-scenario]").forEach(b=>b.addEventListener("click",()=>{
   const k=b.dataset.scenario;st.overrun=false;st.retinoid=false;st.scrub=false;
   if(k==="gentler"){st.acid="glycolic";st.aha=7;$("pPh").value=4.8;$("pContact").value=5;}
